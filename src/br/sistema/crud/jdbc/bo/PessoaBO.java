@@ -14,26 +14,43 @@ import br.sistema.crud.jdbc.exception.ValidacaoException;
 public class PessoaBO {
 
 	private DateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
-	
+
+	public PessoaBO() {
+		dateFormat.setLenient(false);
+	}
+
 	public void cadastrar(PessoaDTO pessoaDTO) throws NegocioException {
 		try {
 			PessoaDAO pessoaDAO = new PessoaDAO();
 			pessoaDAO.inserir(pessoaDTO);
-		} catch(Exception exception) {
+		} catch (Exception exception) {
 			exception.printStackTrace();
 			throw new NegocioException(exception.getMessage());
 		}
 	}
-	
+
+	public void atualizar(PessoaDTO pessoaDTO) throws NegocioException {
+		try {
+			new PessoaDAO().atualizar(pessoaDTO);
+		} catch (Exception exception) {
+			throw new NegocioException(exception.getMessage());
+		}
+	}
+
+	/**
+	 * Lista todas as pessoas. Colunas: Id, Nome, CPF, Sexo, Dt. Nasc., Logradouro, CEP, UF, ALTER, DEL.
+	 * A lista {@code idsPessoas} e limpa e preenchida na mesma ordem das linhas retornadas.
+	 */
 	public String[][] listagem(List<Integer> idsPessoas) throws NegocioException {
 		int numCols = 10;
 		String[][] listaRetorno = null;
 		try {
 			PessoaDAO pessoaDAO = new PessoaDAO();
-			
+
 			List<PessoaDTO> lista = pessoaDAO.listarTodos();
 			listaRetorno = new String[lista.size()][numCols];
-			
+			idsPessoas.clear();
+
 			for (int i = 0; i < lista.size(); i++) {
 				PessoaDTO pessoa = lista.get(i);
 				EnderecoDTO enderecoDTO = pessoa.getEnderecoDTO();
@@ -43,141 +60,126 @@ public class PessoaBO {
 				listaRetorno[i][2] = pessoa.getCpf().toString();
 				listaRetorno[i][3] = pessoa.getSexo() == 'M' ? "Masculino" : "Feminino";
 				listaRetorno[i][4] = dateFormat.format(pessoa.getDtNascimento());
-				listaRetorno[i][5] = enderecoDTO.getLogadouro();
-				listaRetorno[i][6] = enderecoDTO.getUfDTO().toString();
-				listaRetorno[i][7] = enderecoDTO.getCep().toString();
+				if (enderecoDTO != null) {
+					listaRetorno[i][5] = enderecoDTO.getLogadouro();
+					listaRetorno[i][6] = enderecoDTO.getCep() == null ? "" : enderecoDTO.getCep().toString();
+					listaRetorno[i][7] = enderecoDTO.getUfDTO() == null ? "" : enderecoDTO.getUfDTO().getSiglaUF();
+				}
 				listaRetorno[i][8] = "ALTER";
 				listaRetorno[i][9] = "DEL";
 			}
-		} catch(Exception exception) {
+		} catch (Exception exception) {
 			throw new NegocioException(exception.getMessage());
 		}
 		return listaRetorno;
 	}
-	
+
 	public boolean validaNome(String nome) throws ValidacaoException {
-		boolean ehValido = true;
 		if (nome == null || nome.equals("")) {
-			ehValido = false;
-			throw new ValidacaoException("Campo nome È obrigatÛrio!");
+			throw new ValidacaoException("Campo nome √© obrigat√≥rio!");
 		} else if (nome.length() > 30) {
-			ehValido = false;
-			throw new ValidacaoException("Campo nome comporta no m·ximo 30 chars!");
+			throw new ValidacaoException("Campo nome comporta no m√°ximo 30 chars!");
 		}
-		return ehValido;
+		return true;
 	}
-	
+
 	public boolean validaCpf(String cpf) throws ValidacaoException {
-		boolean ehValido = true;
 		if (cpf == null || cpf.equals("")) {
-			ehValido = false;
-			throw new ValidacaoException("Campo CPF È obrigatÛrio!");
+			throw new ValidacaoException("Campo CPF √© obrigat√≥rio!");
 		} else if (cpf.length() != 11) {
-			ehValido = false;
-			throw new ValidacaoException("Campo CPF deve ter 11 dÌgitos!");
+			throw new ValidacaoException("Campo CPF deve ter 11 d√≠gitos!");
 		} else {
-			char[] digitos = cpf.toCharArray();
-			for (char digito : digitos) {
+			for (char digito : cpf.toCharArray()) {
 				if (!Character.isDigit(digito)) {
-					ehValido = false;
-					throw new ValidacaoException("Campo CPF È somente numÈrico!");
+					throw new ValidacaoException("Campo CPF √© somente num√©rico!");
 				}
 			}
 		}
-		return ehValido;
+		return true;
 	}
-	
-	public boolean validaEndereco(EnderecoDTO enderecoDTO) throws ValidacaoException {
-		boolean ehValido = true;
-		if (enderecoDTO.getLogadouro() == null || enderecoDTO.getLogadouro().equals("")) {
-			ehValido = false;
-			throw new ValidacaoException("Campo Logradouro È obrigatÛrio!");
-		} else if (enderecoDTO.getBairro() == null || enderecoDTO.getBairro().equals("")) {
-			ehValido = false;
-			throw new ValidacaoException("Bairro Obrigatorio");
-		} else if (enderecoDTO.getNumero() == null || enderecoDTO.getNumero().equals(0)) {
-			ehValido = false;
-			throw new ValidacaoException("Numero Obrigatorio");
-		}else if (enderecoDTO.getCep() == null || enderecoDTO.getCep().equals(0)) {
-			ehValido = false;
-			throw new ValidacaoException("CEP Obrigatorio");
-		}
-	
 
-		return ehValido;
-	}
-	
-	public boolean validaDtNasc(String dtNasc) throws ValidacaoException {
-		boolean ehValido = true;
-		if (dtNasc == null || dtNasc.equals("")) {
-			ehValido = false;
-			throw new ValidacaoException("Campo Dt. Nasc. È obrigatÛrio!");
-		} else {
-			ehValido = false;
-			try {
-				dateFormat.parse(dtNasc);
-			} catch (ParseException e) {
-				throw new ValidacaoException("Formato inv·lido de data!");
-			}
+	public boolean validaEndereco(EnderecoDTO enderecoDTO) throws ValidacaoException {
+		if (enderecoDTO.getLogadouro() == null || enderecoDTO.getLogadouro().equals("")) {
+			throw new ValidacaoException("Campo Logradouro √© obrigat√≥rio!");
+		} else if (enderecoDTO.getBairro() == null || enderecoDTO.getBairro().equals("")) {
+			throw new ValidacaoException("Bairro Obrigatorio");
+		} else if (enderecoDTO.getCidade() == null || enderecoDTO.getCidade().equals("")) {
+			throw new ValidacaoException("Cidade Obrigatoria");
+		} else if (enderecoDTO.getNumero() == null || enderecoDTO.getNumero().longValue() == 0L) {
+			throw new ValidacaoException("Numero Obrigatorio");
+		} else if (enderecoDTO.getCep() == null || enderecoDTO.getCep().intValue() == 0) {
+			throw new ValidacaoException("CEP Obrigatorio");
+		} else if (enderecoDTO.getUfDTO() == null || enderecoDTO.getUfDTO().getIdUF() == null) {
+			throw new ValidacaoException("UF Obrigatoria");
 		}
-		return ehValido;
+		return true;
 	}
-	
-	public String[][] listaConsulta(String nome, Long cpf, char sexo, String orderBy) throws NegocioException {
+
+	public boolean validaDtNasc(String dtNasc) throws ValidacaoException {
+		if (dtNasc == null || dtNasc.equals("")) {
+			throw new ValidacaoException("Campo Dt. Nasc. √© obrigat√≥rio!");
+		}
+		try {
+			dateFormat.parse(dtNasc);
+		} catch (ParseException e) {
+			throw new ValidacaoException("Formato inv√°lido de data!");
+		}
+		return true;
+	}
+
+	/**
+	 * Consulta com filtros. Colunas: Id, Nome, CPF, Endere√ßo, Sexo, Dt. Nasc.
+	 *
+	 * @param sexo 'M', 'F' ou {@code null} para qualquer sexo.
+	 */
+	public String[][] listaConsulta(String nome, Long cpf, Character sexo, String orderBy) throws NegocioException {
 		int numCols = 6;
 		String[][] listaRetorno = null;
 		try {
 			PessoaDAO pessoaDAO = new PessoaDAO();
-			
-			List<PessoaDTO> lista = pessoaDAO.filtraPessoa(nome, cpf, String.valueOf(sexo), orderBy);
+
+			List<PessoaDTO> lista = pessoaDAO.filtraPessoa(nome, cpf, sexo == null ? null : String.valueOf(sexo), orderBy);
 			listaRetorno = new String[lista.size()][numCols];
-			
+
 			for (int i = 0; i < lista.size(); i++) {
 				PessoaDTO pessoa = lista.get(i);
+				EnderecoDTO enderecoDTO = pessoa.getEnderecoDTO();
 				listaRetorno[i][0] = pessoa.getIdPessoa().toString();
 				listaRetorno[i][1] = pessoa.getNome();
 				listaRetorno[i][2] = pessoa.getCpf().toString();
-				//listaRetorno[i][3] = pessoa.getEndereco();
+				listaRetorno[i][3] = enderecoDTO == null ? "" : enderecoDTO.getLogadouro();
 				listaRetorno[i][4] = pessoa.getSexo() == 'M' ? "Masculino" : "Feminino";
 				listaRetorno[i][5] = dateFormat.format(pessoa.getDtNascimento());
 			}
-		} catch(Exception exception) {
+		} catch (Exception exception) {
 			throw new NegocioException(exception.getMessage());
 		}
 		return listaRetorno;
 	}
-	
-	public void removePessoa(Integer idPessoa, Integer idEndereco) throws NegocioException {
+
+	/** Remove a pessoa e o seu endere√ßo (na mesma transa√ß√£o). */
+	public void removePessoa(Integer idPessoa) throws NegocioException {
 		try {
-			PessoaDAO pessoaDAO = new PessoaDAO();
-			pessoaDAO.deletar(idPessoa);
-			pessoaDAO.deletarEndereco(idEndereco);
-		} catch(Exception exception) {
+			new PessoaDAO().deletar(idPessoa);
+		} catch (Exception exception) {
 			throw new NegocioException(exception.getMessage());
 		}
 	}
 
 	public void removeTudo() throws NegocioException {
 		try {
-			PessoaDAO pessoaDAO = new PessoaDAO();
-			pessoaDAO.deletarTudo();
-			
-		} catch(Exception e) {
+			new PessoaDAO().deletarTudo();
+		} catch (Exception e) {
 			throw new NegocioException(e.getMessage());
 		}
 	}
-	
-	public PessoaDTO buscaPorId(Integer idPessoa) throws NegocioException{
-		PessoaDTO pessoaDTO = null;
-		
+
+	public PessoaDTO buscaPorId(Integer idPessoa) throws NegocioException {
 		try {
-			PessoaDAO pessoaDAO = new PessoaDAO();
-			pessoaDTO = pessoaDAO.buscarPorId(idPessoa);
+			return new PessoaDAO().buscarPorId(idPessoa);
 		} catch (Exception e) {
 			throw new NegocioException(e.getMessage(), e);
-			
 		}
-		return pessoaDTO;
 	}
-	
+
 }

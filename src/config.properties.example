@@ -1,0 +1,8 @@
+br.edu.devmedia.drive.mysql=com.mysql.jdbc.Driver
+br.edu.devmedia.url.conexao=jdbc:mysql://localhost:3306/curso_devmedia
+br.edu.devmedia.bd.usuario=seu_usuario
+br.edu.devmedia.bd.senha=sua_senha
+
+# Servidor web (opcional)
+web.host=127.0.0.1
+web.porta=8080

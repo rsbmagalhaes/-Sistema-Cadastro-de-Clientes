@@ -83,3 +83,5 @@ nbprojects
 build.xml
 .mf
 manifest.mf
+# Credenciais locais do banco (nao versionar). Copie de config.properties.example.
+src/config.properties

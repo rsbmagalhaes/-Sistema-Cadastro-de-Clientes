@@ -23,4 +23,10 @@ public class UfDTO {
 	}
 	private String descrcao;
 
+	/** Usado pelos JComboBox da tela para exibir a UF. */
+	@Override
+	public String toString() {
+		return descrcao;
+	}
+
 }
